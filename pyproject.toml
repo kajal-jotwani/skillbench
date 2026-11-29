@@ -34,7 +34,7 @@ packages = ["skillbench"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["suites/*/starters", ".skillbench", ".venv"]
+extend-exclude = ["suites/*/starters", ".skillbench", ".venv", "docs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "N", "SIM", "RUF"]

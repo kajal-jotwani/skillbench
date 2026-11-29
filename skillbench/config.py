@@ -53,6 +53,10 @@ class SkillBenchConfig(BaseModel):
     decision: DecisionRule = DecisionRule()
     flagsmith: FlagsmithConfig = FlagsmithConfig()
     state_dir: Path = Path(".skillbench")
+    hypothesis: str = (
+        "The shorter {variant} skill with one worked example raises the task pass rate "
+        "over {control} without lowering the share of runs within the token budget."
+    )
 
     @field_validator("variant")
     @classmethod
@@ -72,6 +76,9 @@ class SkillBenchConfig(BaseModel):
 
     def experiment_name(self, date_yyyymmdd: str) -> str:
         return f"skillbench-{self.skill}-{date_yyyymmdd}"
+
+    def hypothesis_text(self) -> str:
+        return self.hypothesis.format(variant=self.variant, control=self.control)
 
 
 def load_config(path: Path = DEFAULT_CONFIG_PATH) -> SkillBenchConfig:
