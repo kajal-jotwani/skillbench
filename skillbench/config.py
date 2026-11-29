@@ -53,6 +53,8 @@ class SkillBenchConfig(BaseModel):
     decision: DecisionRule = DecisionRule()
     flagsmith: FlagsmithConfig = FlagsmithConfig()
     state_dir: Path = Path(".skillbench")
+    # optional suffix so a second experiment on the same skill and day has its own name
+    experiment_suffix: str = ""
     hypothesis: str = (
         "The shorter {variant} skill with one worked example raises the task pass rate "
         "over {control} without lowering the share of runs within the token budget."
@@ -75,7 +77,8 @@ class SkillBenchConfig(BaseModel):
         return self.state_dir / "runs.sqlite"
 
     def experiment_name(self, date_yyyymmdd: str) -> str:
-        return f"skillbench-{self.skill}-{date_yyyymmdd}"
+        suffix = f"-{self.experiment_suffix}" if self.experiment_suffix else ""
+        return f"skillbench-{self.skill}-{date_yyyymmdd}{suffix}"
 
     def hypothesis_text(self) -> str:
         return self.hypothesis.format(variant=self.variant, control=self.control)

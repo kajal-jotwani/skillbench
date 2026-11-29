@@ -25,6 +25,9 @@ def test_loads_valid_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     assert cfg.seeds == 3
     assert cfg.skill_path("v2") == Path("skills/date-utils/v2/SKILL.md")
     assert cfg.experiment_name("20261129") == "skillbench-date-utils-20261129"
+    assert cfg.model_copy(update={"experiment_suffix": "edge"}).experiment_name("20261129") == (
+        "skillbench-date-utils-20261129-edge"
+    )
     assert cfg.flagsmith.api_url.endswith("/")
 
 

@@ -829,7 +829,7 @@ def find_active_experiment(
     feature = client.find_feature(environment.project_id, FLAG_SKILL_VARIANT)
     if feature is None:
         return None
-    prefix = cfg.experiment_name("")
+    prefix = f"skillbench-{cfg.skill}-"
     experiments = client.list_experiments(env_key, ACTIVE_STATUSES)
     mine = [e for e in experiments if e.feature_id == feature.id]
     mine.sort(key=lambda e: (e.name.startswith(prefix), e.id), reverse=True)
