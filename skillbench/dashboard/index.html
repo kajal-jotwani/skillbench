@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillBench</title>
+<style>
+:root { --bg:#0f1318; --panel:#171d25; --line:#26303b; --text:#e6ebf1; --mute:#8b97a6;
+  --a:#5aa9ff; --b:#f2a65a; --ok:#4cc38a; --bad:#ef6a6a; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+main { max-width:1100px; margin:0 auto; padding:16px; }
+header { display:flex; flex-wrap:wrap; gap:8px 24px; align-items:baseline; margin-bottom:16px; }
+h1 { margin:0; font-size:24px; }
+h2 { margin:0 0 12px; font-size:15px; text-transform:uppercase; letter-spacing:.06em;
+  color:var(--mute); font-weight:600; }
+.meta { color:var(--mute); }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:8px;
+  padding:16px; margin-bottom:16px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; }
+.card h3 { margin:0 0 4px; } .big { font-size:34px; font-weight:700; }
+.tag { font-size:12px; color:var(--mute); border:1px solid var(--line); border-radius:4px;
+  padding:1px 6px; margin-left:6px; }
+.bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; min-width:80px; }
+.bar > i { display:block; height:100%; background:var(--a); }
+.stats { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; margin-top:10px; }
+.stats span { color:var(--mute); }
+table { width:100%; border-collapse:collapse; }
+th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+th { color:var(--mute); font-weight:500; font-size:13px; }
+.scroll { overflow-x:auto; }
+.ok { color:var(--ok); } .bad { color:var(--bad); }
+.verdict { margin-top:14px; padding:10px 12px; border-radius:6px; border:1px solid var(--line); }
+.verdict.ship { border-color:var(--ok); } .verdict.hold { border-color:var(--bad); }
+.verdict ul { margin:6px 0 0; padding-left:18px; color:var(--mute); }
+.muted { color:var(--mute); }
+.live { font-size:12px; margin-left:8px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>SkillBench</h1>
+    <span class="meta" id="experiment">Flagsmith experiment: waiting for results</span>
+  </header>
+
+  <section class="cards" id="cards"></section>
+
+  <section class="panel" style="margin-top:16px">
+    <h2>Flagsmith <span class="tag">Flagsmith numbers</span></h2>
+    <div class="scroll"><table id="metrics"></table></div>
+    <div id="verdict"></div>
+    <p class="muted" id="srm"></p>
+  </section>
+
+  <section class="panel">
+    <h2>Live runs <span class="tag">local</span><span class="live muted" id="live">connecting</span></h2>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Time</th><th>Task</th><th>Seed</th><th>Variant</th><th>Passed</th>
+        <th>Tokens</th><th>Error</th></tr></thead>
+      <tbody id="feed"></tbody>
+    </table>
+    </div>
+  </section>
+</main>
+<script>
+const MAX_ROWS = 50;
+const $ = (id) => document.getElementById(id);
+const pct = (x) => (x === null || x === undefined ? "n/a" : (x * 100).toFixed(1) + "%");
+const num = (x, d = 4) => (x === null || x === undefined ? "n/a" : Number(x).toFixed(d));
+
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+
+function bar(fraction, color) {
+  const wrap = el("div", undefined, "bar");
+  const fill = el("i");
+  fill.style.width = Math.max(0, Math.min(1, fraction || 0)) * 100 + "%";
+  if (color) fill.style.background = color;
+  wrap.appendChild(fill);
+  return wrap;
+}
+
+function variantCard(v, counts) {
+  const card = el("div", undefined, "card");
+  const title = el("h3", v.variant);
+  title.appendChild(el("span", "local", "tag"));
+  card.append(title, el("div", pct(v.pass_rate), "big"), el("div", "pass rate", "muted"),
+    bar(v.pass_rate, v.variant === "control" ? "var(--a)" : "var(--b)"));
+  const stats = el("div", undefined, "stats");
+  const rows = [["Budget rate", pct(v.budget_rate)], ["Runs", v.runs],
+    ["Mean tokens", Math.round(v.mean_total_tokens)], ["Errors", v.errors],
+    ["Identities", counts[v.variant] ?? 0]];
+  for (const [label, value] of rows) stats.append(el("span", label), el("b", String(value)));
+  card.appendChild(stats);
+  return card;
+}
+
+function renderSummary(data) {
+  const cards = $("cards");
+  cards.replaceChildren(...data.variants.map((v) => variantCard(v, data.counts)));
+  if (!data.variants.length) cards.appendChild(el("p", "No runs yet.", "muted"));
+}
+
+function metricRow(m) {
+  const row = el("tr");
+  const inf = m.inference;
+  const cells = [m.key, m.role, pct(m.control.rate) + " (n=" + m.control.n + ")",
+    pct(m.variant.rate) + " (n=" + m.variant.n + ")"];
+  for (const text of cells) row.appendChild(el("td", text));
+  if (!inf) {
+    const td = el("td", "collecting data", "muted");
+    td.colSpan = 3;
+    row.appendChild(td);
+    return row;
+  }
+  row.appendChild(el("td", pct(inf.lift)));
+  row.appendChild(el("td", pct(inf.ci_low) + " to " + pct(inf.ci_high)));
+  const win = el("td", pct(inf.chance_to_win) + " ");
+  win.appendChild(bar(inf.chance_to_win, "var(--ok)"));
+  row.appendChild(win);
+  return row;
+}
+
+function renderMetrics(snap) {
+  const head = el("thead");
+  const hr = el("tr");
+  for (const h of ["Metric", "Role", "Flagsmith control", "Flagsmith variant", "Flagsmith lift",
+    "Flagsmith 95% CI", "Flagsmith chance to win"]) hr.appendChild(el("th", h));
+  head.appendChild(hr);
+  const body = el("tbody");
+  body.append(...snap.metrics.map(metricRow));
+  $("metrics").replaceChildren(head, body);
+}
+
+function renderVerdict(snap) {
+  const v = snap.verdict;
+  const box = el("div", undefined, "verdict " + (v.ship ? "ship" : "hold"));
+  box.appendChild(el("b", "Verdict (Flagsmith): " + v.status));
+  const list = el("ul");
+  list.append(...v.reasons.map((r) => el("li", r)));
+  box.appendChild(list);
+  $("verdict").replaceChildren(box);
+}
+
+function renderSrm(snap) {
+  const local = snap.local_srm;
+  const note = local.note ? " (" + local.note + ")" : "";
+  $("srm").textContent = "Sample ratio, Flagsmith p-value: " + num(snap.flagsmith_srm_p_value) +
+    ". Local check: p = " + num(local.p_value) + ", " + (local.passed ? "passed" : "failed") + note + ".";
+}
+
+function renderFlagsmith(snap) {
+  if (snap.available === false) {
+    $("experiment").textContent = "Flagsmith experiment: no results yet (run the results command)";
+    return;
+  }
+  const asOf = snap.as_of ? " as of " + snap.as_of : "";
+  $("experiment").textContent = "Flagsmith experiment: " + snap.experiment_name + " | " +
+    snap.status + asOf + (snap.is_final ? " | final" : "");
+  renderMetrics(snap);
+  renderVerdict(snap);
+  renderSrm(snap);
+}
+
+function feedRow(run) {
+  const row = el("tr");
+  const time = (run.finished_at || "").replace("T", " ").slice(0, 19);
+  const tokens = run.input_tokens + run.output_tokens;
+  row.append(el("td", time), el("td", run.task_id), el("td", String(run.seed)),
+    el("td", run.variant), el("td", run.passed ? "yes" : "no", run.passed ? "ok" : "bad"),
+    el("td", String(tokens)), el("td", run.error || ""));
+  return row;
+}
+
+function addRuns(runs) {
+  const feed = $("feed");
+  for (const run of runs) feed.prepend(feedRow(run));
+  while (feed.children.length > MAX_ROWS) feed.lastChild.remove();
+}
+
+function startStream() {
+  const source = new EventSource("/api/events");
+  source.addEventListener("snapshot", (e) => {
+    $("feed").replaceChildren();
+    addRuns(JSON.parse(e.data));
+    $("live").textContent = "live";
+  });
+  source.addEventListener("run", (e) => addRuns([JSON.parse(e.data)]));
+  source.onerror = () => { $("live").textContent = "reconnecting"; };
+}
+
+async function poll(url, render) {
+  try {
+    const res = await fetch(url);
+    render(await res.json());
+  } catch (err) {
+    $("live").textContent = "server unreachable";
+  }
+}
+
+function pollAll() {
+  poll("/api/summary", renderSummary);
+  poll("/api/flagsmith", renderFlagsmith);
+}
+
+pollAll();
+setInterval(pollAll, 5000);
+startStream();
+</script>
+</body>
+</html>
