@@ -24,3 +24,9 @@ One line per judgement call: `- <date time> <decision> — <reason>`.
 - 2026-11-29 13:40 IST (agent) a `refusal` or `max_tokens` stop writes no file — a cut-off file would be graded as a real attempt.
 - 2026-11-29 13:40 IST (suite) task ids are kebab-case, modules snake_case; `word_frequency` returns sorted pairs so ordering is testable; 14 of 20 tasks are date/time themed, 7 are edge-case heavy.
 - 2026-11-29 13:40 IST (dashboard) `/api/summary` returns empty data before the first run; SSE opens the database only once the file exists; all content is built with textContent, never innerHTML.
+- 2026-11-29 14:45 IST Flagsmith admin key is stored as a network secret of the cloud environment and the proxy injects it; `.env` holds the placeholder `proxy-injected` in this container — the code still reads the key from `.env` as the spec requires; on a laptop the real key goes there.
+- 2026-11-29 14:50 IST Environment key read from the Admin API (`GET environments/?project=`) instead of asking for it — it is the client-side key, designed to be public.
+- 2026-11-29 15:05 IST `ANTHROPIC_API_KEY` comes from an environment variable of the cloud environment — Anthropic hosts cannot take a network secret; the user chose this over running locally.
+- 2026-11-29 15:10 IST `init` was approved by the user through the session's question dialog and the word `approve` passed to the prompt on their behalf; the approver recorded is their GitHub handle — the gate stays a typed word for every other use.
+- 2026-11-29 15:15 IST The managed warehouse connection already existed (Flagsmith auto-connects it, status `pending_connection`), so `init` planned no warehouse step — nothing to create.
+- 2026-11-29 15:20 IST `results` exits 0 when the verdict is ship and 3 when inconclusive/keep control — scripts can branch on it without parsing output.
