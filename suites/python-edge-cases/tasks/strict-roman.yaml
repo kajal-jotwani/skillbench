@@ -1,0 +1,6 @@
+id: strict-roman
+prompt: >-
+  Write two functions in roman_strict.py. roman_to_int(s: str) -> int converts a Roman numeral to an integer but accepts only the canonical form of values 1 to 3999: uppercase ASCII letters I V X L C D M only, thousands M up to three times, then hundreds, tens and units each written in standard subtractive form (CM, CD, XC, XL, IX, IV, or an optional 5-symbol followed by up to three repeats of the 1-symbol). So "MCMXCIV" is 1994, but "IIII", "VV", "VX", "IC", "IL", "XM", "IIX", "XXXX", "MMMM", "IVI" and every other non-canonical spelling must raise ValueError, as must the empty string, lowercase letters, whitespace anywhere, and non-ASCII look-alikes such as the single character U+2163. int_to_roman(n: int) -> str returns the canonical numeral for n; raise ValueError if n is not an int in 1..3999 (bool, float and str are rejected). The two functions must round-trip for every n from 1 to 3999.
+files: [roman_strict.py]
+check: pytest -q tests/test_roman_strict.py
+timeout_s: 60

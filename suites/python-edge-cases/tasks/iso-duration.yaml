@@ -1,0 +1,6 @@
+id: iso-duration
+prompt: >-
+  Write parse_iso_duration(text: str) -> timedelta in iso_duration.py for a restricted ISO 8601 duration grammar. Accepted forms: "P<n>W" (weeks alone), or "P" followed by an optional "<n>D" and then an optional time part "T" with optional "<n>H", "<n>M" (minutes, only after the T) and "<n>S", in that order, each at most once. Every <n> is one or more ASCII digits; only the seconds value may have a fraction, written with "." or "," followed by 1 to 6 digits (so "PT1.5S" and "PT0,25S" are valid, "PT.5S", "PT1.S" and "PT1.1234567S" are not). Weeks cannot be combined with any other component. Years and months ("P1Y", "P1M") are rejected because their length is ambiguous. There is no sign, letters must be uppercase, and no whitespace is allowed. At least one component must be present, and a "T" must be followed by at least one time component: "P", "PT" and "P1DT" are invalid. Components are not normalised before checking, so "PT90M" and "P1DT25H" are valid and equal to timedelta(minutes=90) and timedelta(hours=49). Raise ValueError (never return None) for every invalid string.
+files: [iso_duration.py]
+check: pytest -q tests/test_iso_duration.py
+timeout_s: 60

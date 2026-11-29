@@ -4,12 +4,12 @@ skills_dir: skills
 control: control
 variant: v2
 
-suite: python-basics
+suite: python-edge-cases
 suites_dir: suites
-seeds: 10            # runs per task per experiment; 20 tasks x 10 seeds = 200 runs, ~100 per variant
+seeds: 16            # runs per task per experiment; 12 tasks x 16 seeds = 192 runs, ~96 per variant
 concurrency: 4
 model: claude-haiku-5-5
-token_budget: 3000   # input + output tokens; within_token_budget fires below this
+token_budget: 1200   # input + output tokens; within_token_budget fires below this
 
 decision:
   min_chance_to_win: 0.95        # primary metric: Flagsmith chance to win for v2
@@ -21,3 +21,4 @@ flagsmith:
   events_api_url: https://events.api.flagsmith.com/
 
 state_dir: .skillbench
+experiment_suffix: edge   # second experiment on the same skill and day

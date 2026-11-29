@@ -1,0 +1,6 @@
+id: iso-week-label
+prompt: >-
+  Write three functions in week_label.py using ISO 8601 week numbering (weeks start on Monday, week 1 contains the year's first Thursday, so the week-year can differ from the calendar year: 2021-01-03 is in week 53 of 2020). iso_week_label(d: date) -> str returns "YYYY-Www" with a four-digit week-year and a two-digit zero-padded week, for example "2020-W53" or "2024-W09"; raise ValueError if d is a datetime rather than a plain date. weeks_in_year(year: int) -> int returns 52 or 53, the number of ISO weeks in that ISO week-year; raise ValueError if year is not an int in 1..9999 (bool and float rejected). week_dates(label: str) -> tuple[date, date] returns the (Monday, Sunday) dates of the week named by label, which must match exactly four ASCII digits, "-W", and two ASCII digits, with a week number from 1 to weeks_in_year(year) (so "2021-W53" is invalid because 2021 has 52 weeks, while "2020-W53" is valid). Raise ValueError for every other string: wrong case ("2020-w53"), missing zero padding, surrounding whitespace, a missing hyphen, week 00 or 54, year 0000, and the empty string.
+files: [week_label.py]
+check: pytest -q tests/test_week_label.py
+timeout_s: 60

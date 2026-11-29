@@ -1,0 +1,6 @@
+id: parse-timestamp
+prompt: >-
+  Write parse_timestamp(text: str) -> datetime in parse_ts.py. It parses exactly four formats and returns an aware datetime whose tzinfo is datetime.timezone.utc, converted to UTC. (1) "YYYY-MM-DDTHH:MM:SSZ" with an uppercase Z, and (1b) "YYYY-MM-DDTHH:MM:SS+HH:MM" or "-HH:MM" with a colon in the offset; the offset hours must be 00-23 and its minutes 00-59; the result is converted to UTC. (2) "YYYY-MM-DD HH:MM:SS" with a single space, no zone suffix; it is interpreted as UTC. (3) "DD/MM/YYYY HH:MM" day first, interpreted as UTC. (4) Unix epoch as a string of exactly 10 ASCII digits (seconds) or exactly 13 ASCII digits (milliseconds, preserved to the microsecond). Every field has a fixed width with zero padding, only ASCII digits 0-9 count as digits, and no surrounding whitespace is stripped. Raise ValueError (never return None) for anything else, including calendar-impossible dates such as February 30 or February 29 in a non-leap year (1900 is not a leap year), hour 24, seconds 60, month 13, a lowercase "z", a "T" timestamp without a zone, a space-separated timestamp with "Z", an offset without a colon, an empty string, and strings with leading or trailing whitespace.
+files: [parse_ts.py]
+check: pytest -q tests/test_parse_ts.py
+timeout_s: 60

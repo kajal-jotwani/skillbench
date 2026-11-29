@@ -1,0 +1,6 @@
+id: relative-time
+prompt: >-
+  Write relative_time(then: datetime, now: datetime) -> str in rel_time.py. Let delta = now - then and s = the whole number of seconds in abs(delta), truncated (44.999999 seconds gives 44). Pick the first matching row: s < 45 gives "just now" (in either direction); s < 90 gives "a minute"; s < 45 minutes gives "N minutes" with N = (s + 30) // 60; s < 90 minutes gives "an hour"; s < 22 hours gives "N hours" with N = (s + 1800) // 3600; s < 36 hours gives "a day"; s < 26 days gives "N days" with N = (s + 43200) // 86400; s < 45 days gives "a month"; s < 320 days gives "N months" with N = (s + 15 days) // (30 days), all in seconds; s < 548 days gives "a year"; otherwise "N years" with N = (s + 182.5 days) // (365 days), computed as (s + 365 * 86400 // 2) // (365 * 86400). If then is before now (delta positive) append " ago" ("3 days ago", "an hour ago"); if then is after now prefix "in " ("in 3 days", "in a minute"). "just now" has no prefix or suffix. Both datetimes must be naive or both aware (aware ones are compared by instant); raise ValueError if one is naive and the other aware.
+files: [rel_time.py]
+check: pytest -q tests/test_rel_time.py
+timeout_s: 60

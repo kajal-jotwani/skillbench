@@ -1,0 +1,6 @@
+id: workday-arithmetic
+prompt: >-
+  Write two functions in workdays.py. A workday is a Monday to Friday date that is not in the holidays collection; holidays is any iterable of date (it may contain duplicates and weekend dates, which have no extra effect). add_workdays(start: date, n: int, holidays: Iterable[date] = ()) -> date: for n > 0 return the date reached after moving forward n workdays, where start itself is never counted even if it is a workday (Friday plus 1 is Monday, Saturday plus 1 is Monday); for n < 0 move backward the same way (Monday minus 1 is Friday, Sunday minus 1 is Friday); for n == 0 return start if it is a workday, otherwise the next workday after it. Raise ValueError if n is not an int (bool and float are rejected) or if start is a datetime rather than a plain date. count_workdays(start: date, end: date, holidays: Iterable[date] = ()) -> int counts the workdays in the half-open range [start, end), so start is included and end is excluded; it returns 0 when start == end and raises ValueError when end is before start.
+files: [workdays.py]
+check: pytest -q tests/test_workdays.py
+timeout_s: 60

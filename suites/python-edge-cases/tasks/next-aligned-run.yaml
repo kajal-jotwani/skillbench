@@ -1,0 +1,6 @@
+id: next-aligned-run
+prompt: >-
+  Write next_run(now: datetime, every_minutes: int) -> datetime in next_run.py for a schedule that runs every `every_minutes` minutes aligned to the top of the hour: run times are the minutes m of each hour with m % every_minutes == 0, always with second 0 and microsecond 0 (every_minutes 60 means once at minute 0 of each hour). Return the first run time strictly after `now`, so if now is exactly on a run time with zero seconds and microseconds, return the following one; any non-zero second or microsecond counts as past the mark. The result may roll over into the next hour, day, month or year. All arithmetic is on the wall-clock fields of `now`, and the result keeps the same tzinfo object as `now` (a naive input gives a naive result; aware inputs in the tests use fixed offsets, including +05:30). Raise ValueError unless every_minutes is an int (bool, float and str rejected) that divides 60 evenly and is between 1 and 60 inclusive, so 0, negative numbers, 7, 25, 45, 61 and 120 are all rejected.
+files: [next_run.py]
+check: pytest -q tests/test_next_run.py
+timeout_s: 60

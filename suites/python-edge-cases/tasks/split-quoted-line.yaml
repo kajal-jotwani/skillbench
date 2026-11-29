@@ -1,0 +1,6 @@
+id: split-quoted-line
+prompt: >-
+  Write split_line(line: str, sep: str = ",") -> list[str] in csv_split.py that splits one line of delimited text into fields. Fields are separated by the single character sep. A field is quoted only if its very first character is a double quote; a quoted field runs to the next unescaped closing quote, may contain sep and newlines literally, and a doubled quote ("") inside it stands for one literal quote character. After the closing quote the next character must be sep or the end of the line. Any other field is taken verbatim: whitespace is never stripped, and a quote character in the middle of an unquoted field, or after leading whitespace, is literal (so ' "a"' is one field with the value ' "a"'). Empty fields are kept: "" returns [""], "," returns ["", ""], "a," returns ["a", ""], and '""' returns [""]. Raise ValueError for an unterminated quoted field (for example '"abc' or '"a""') and for any text after a closing quote other than sep (for example '"a"b' or '"a" ,b'). Also raise ValueError if sep is not exactly one character or is a double quote, "\n" or "\r".
+files: [csv_split.py]
+check: pytest -q tests/test_csv_split.py
+timeout_s: 60

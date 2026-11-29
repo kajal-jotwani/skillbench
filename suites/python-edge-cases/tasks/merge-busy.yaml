@@ -1,0 +1,6 @@
+id: merge-busy
+prompt: >-
+  Write merge_busy(intervals) -> list[tuple[datetime, datetime]] in busy_merge.py. Each input interval is a (start, end) tuple of datetimes and is half-open: [start, end). Return a new list of tuples, sorted by start, in which overlapping intervals and intervals that merely touch (one ends exactly when the next starts) are merged into one interval, and nested intervals are absorbed. The merged interval uses the earliest start and the latest end, and returns those original datetime objects (not converted). Zero-length intervals (start == end) are empty and are dropped from the output. Aware datetimes are compared by instant, so different UTC offsets are fine. The input list must not be modified and an empty input returns []. Raise ValueError if any interval has start after end, and ValueError if the input mixes naive and aware datetimes anywhere (all naive or all aware is fine), even if the intervals would not otherwise interact.
+files: [busy_merge.py]
+check: pytest -q tests/test_busy_merge.py
+timeout_s: 60

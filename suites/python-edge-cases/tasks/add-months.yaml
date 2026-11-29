@@ -1,0 +1,6 @@
+id: add-months
+prompt: >-
+  Write two functions in month_math.py. add_months(d: date, months: int) -> date returns d shifted by that many calendar months (months may be negative or zero) and keeps the day of month, except that when the target month is shorter the result is clamped to the last day of the target month (2024-01-31 plus 1 month is 2024-02-29, 2023-01-31 plus 1 month is 2023-02-28, 1900 is not a leap year and 2000 is). Every result is computed from the original d, not step by step. Raise ValueError if months is not an int (bool and float are rejected), if d is a datetime rather than a plain date, or if the resulting year would be below 1 or above 9999. whole_months_between(start: date, end: date) -> int returns the largest integer k >= 0 such that add_months(start, k) <= end, so 2024-01-31 to 2024-02-29 is 1 month but 2024-01-31 to 2024-02-28 is 0. Raise ValueError if end is before start.
+files: [month_math.py]
+check: pytest -q tests/test_month_math.py
+timeout_s: 60
