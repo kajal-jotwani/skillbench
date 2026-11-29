@@ -20,7 +20,7 @@ skillbench rollback  # control back to 100 %
 ## Demo
 
 - Video: _link to follow_
-- Dashboard after a real run (local counts on top, Flagsmith's numbers in the middle, live feed below):
+- Dashboard after experiment 2 (local counts on top, Flagsmith's numbers in the middle, live feed below):
 
 ![SkillBench dashboard](docs/dashboard.png)
 
@@ -93,9 +93,20 @@ Skill under test: `date-utils`. `control` is a 420-word, generic, wordy prompt; 
 
 ### Experiment 2: `python-edge-cases` (12 tasks x 10 seeds)
 
-Harder contracts: strict ValueError rules, DST transitions, ISO week-year boundaries, month-end clamping, exact output formats. Token budget 1200 so the guardrail reflects the cost target.
+Harder contracts: strict ValueError rules, DST transitions, ISO week-year boundaries, month-end clamping, exact output formats. 192 runs, 0 errors. Flagsmith enrolled 86 identities in control and 106 in v2 (sample ratio p = 0.15).
 
-_Results and decision: to be filled in after the run. Report: `EXPERIMENT_REPORT-date-utils.md`._
+| Metric (Flagsmith) | Role | control | v2 | Lift | 95 % CI | Chance to win |
+|---|---|---|---|---|---|---|
+| task_pass_rate | primary | 98.8 % (n=86) | 99.1 % (n=106) | +0.2 % | [-2.8 %, +3.2 %] | 55.8 % |
+| token_efficiency | guardrail | 0.0 % (n=86) | 0.0 % (n=106) | collecting data | - | - |
+
+**Decision: inconclusive, keep control.** The chance to win is 55.8 %, far from the 95 % bar, so `promote --keep-control` ended the experiment serving control after a typed approve. The guardrail produced no data: the budget of 1200 tokens was set from experiment 1 and this suite's longer prompts put every run over it (2748 tokens for v2, 3633 for control). That is on us, it is logged in `DECISIONS.md`, and it is exactly the kind of thing a fixed-before-the-run rule exposes instead of hiding. Report: `EXPERIMENT_REPORT-date-utils.md`.
+
+### What the two experiments show
+
+- Twice, the gate stopped a "v2 looks better" rollout that the data did not support. Without SkillBench, v2 would have shipped on the strength of being shorter.
+- Twice, the local log measured what nobody had asked: v2 costs 24 to 39 % fewer tokens per run with no loss of correctness. At 10,000 agent runs a day that is 6 to 9 million tokens a day.
+- The next experiment writes itself: make cost the primary metric and pass rate the guardrail, run the same loop, and ship v2 only if Flagsmith says it is cheaper without being worse.
 
 ## Use it on your own skills
 

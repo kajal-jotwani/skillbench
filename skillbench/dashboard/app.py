@@ -64,16 +64,25 @@ async def event_stream(
             store.close()
 
 
-def read_summary(db_path: Path) -> dict[str, Any]:
+def snapshot_experiment_id(snapshot_path: Path) -> int | None:
+    """The experiment the last `results` call looked at; local cards are scoped to it."""
+    if not snapshot_path.exists():
+        return None
+    data = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    value = data.get("experiment_id")
+    return int(value) if isinstance(value, int) else None
+
+
+def read_summary(db_path: Path, experiment_id: int | None = None) -> dict[str, Any]:
     if not db_path.exists():
         return {"variants": [], "counts": {}}
     store = RunStore(db_path)
     try:
         variants = [
             {**asdict(s), "pass_rate": s.pass_rate, "budget_rate": s.budget_rate}
-            for s in store.summaries()
+            for s in store.summaries(experiment_id)
         ]
-        return {"variants": variants, "counts": store.counts_by_variant()}
+        return {"variants": variants, "counts": store.counts_by_variant(experiment_id)}
     finally:
         store.close()
 
@@ -87,7 +96,8 @@ def create_app(db_path: Path, snapshot_path: Path) -> FastAPI:
 
     @app.get("/api/summary")
     def summary() -> dict[str, Any]:
-        return read_summary(db_path)
+        # identities repeat across experiments, so the cards follow the snapshot's experiment
+        return read_summary(db_path, snapshot_experiment_id(snapshot_path))
 
     @app.get("/api/flagsmith")
     def flagsmith() -> dict[str, Any]:

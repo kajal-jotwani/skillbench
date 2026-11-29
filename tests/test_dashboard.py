@@ -100,3 +100,34 @@ def test_event_stream_sends_snapshot_then_new_runs(db_path: Path) -> None:
     assert len(json.loads(first.split("data: ", 1)[1])) == 3
     assert second.startswith("event: run")
     assert json.loads(second.split("data: ", 1)[1])["seed"] == 2
+
+
+def test_summary_is_scoped_to_the_snapshot_experiment(tmp_path: Path) -> None:
+    import json
+
+    from skillbench.store import RunRecord, RunStore
+
+    db_path = tmp_path / "runs.sqlite"
+    store = RunStore(db_path)
+    base = {
+        "suite": "s",
+        "task_id": "t",
+        "seed": 0,
+        "variant": "v2",
+        "in_experiment": True,
+        "passed": True,
+        "within_budget": True,
+        "input_tokens": 1,
+        "output_tokens": 1,
+        "duration_ms": 1,
+        "error": None,
+        "started_at": "x",
+        "finished_at": "y",
+    }
+    store.record(RunRecord(identity="a", experiment_id=1, **base))
+    store.record(RunRecord(identity="a", experiment_id=2, **base))
+    store.close()
+    snapshot = tmp_path / "snap.json"
+    snapshot.write_text(json.dumps({"experiment_id": 2}))
+    client = TestClient(create_app(db_path, snapshot))
+    assert client.get("/api/summary").json()["variants"][0]["runs"] == 1
