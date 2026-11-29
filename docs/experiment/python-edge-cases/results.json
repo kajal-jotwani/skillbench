@@ -1,0 +1,67 @@
+{
+  "experiment_id": 3000,
+  "experiment_name": "skillbench-date-utils-20261129-edge",
+  "status": "running",
+  "as_of": "2026-11-29T12:43:03.250975Z",
+  "is_final": false,
+  "fetched_at": "2026-11-29T12:44:01+00:00",
+  "flagsmith_srm_p_value": null,
+  "local_srm": {
+    "p_value": 0.14891467317876567,
+    "passed": true,
+    "counts": {
+      "control": 86,
+      "v2": 106
+    },
+    "expected_shares": {
+      "control": 0.5,
+      "v2": 0.5
+    },
+    "note": null
+  },
+  "exposures": {
+    "v2": 106,
+    "control": 86
+  },
+  "metrics": [
+    {
+      "key": "task_pass_rate",
+      "role": "primary",
+      "control": {
+        "n": 86,
+        "rate": 0.9883720930232558
+      },
+      "variant": {
+        "n": 106,
+        "rate": 0.9905660377358491
+      },
+      "inference": {
+        "lift": 0.0022197558268590685,
+        "ci_low": -0.027512938085211592,
+        "ci_high": 0.03195244973892973,
+        "chance_to_win": 0.5581676513274878
+      }
+    },
+    {
+      "key": "token_efficiency",
+      "role": "guardrail",
+      "control": {
+        "n": 86,
+        "rate": 0.0
+      },
+      "variant": {
+        "n": 106,
+        "rate": 0.0
+      },
+      "inference": null
+    }
+  ],
+  "verdict": {
+    "ship": false,
+    "status": "inconclusive",
+    "reasons": [
+      "Flagsmith chance to win on primary: 55.8%",
+      "below the 95.0% threshold"
+    ]
+  }
+}
