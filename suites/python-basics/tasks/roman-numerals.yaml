@@ -1,0 +1,5 @@
+id: roman-numerals
+prompt: "Write to_roman(n: int) -> str in roman.py that converts an integer from 1 to 3999 to a Roman numeral using subtractive notation (4 is IV, 9 is IX, 40 is XL, 90 is XC, 400 is CD, 900 is CM). Raise ValueError for values outside 1..3999."
+files: [roman.py]
+check: pytest -q tests/test_roman.py
+timeout_s: 60

@@ -1,0 +1,5 @@
+id: run-length-encode
+prompt: "Write rle_encode(s: str) -> str in rle.py that run-length encodes a string by writing each run as its length followed by the character, so 'aaabcc' becomes '3a1b2c' (single characters still get a '1'). The input contains no digits, and the empty string returns the empty string."
+files: [rle.py]
+check: pytest -q tests/test_rle.py
+timeout_s: 60

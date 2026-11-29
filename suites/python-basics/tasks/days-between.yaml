@@ -1,0 +1,5 @@
+id: days-between
+prompt: "Write days_between(start: str, end: str) -> int in days_between.py that takes two YYYY-MM-DD strings and returns the signed number of days from start to end (negative if end is earlier). Raise ValueError if either string is not a valid ISO date."
+files: [days_between.py]
+check: pytest -q tests/test_days_between.py
+timeout_s: 60

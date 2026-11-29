@@ -1,0 +1,5 @@
+id: parse-duration
+prompt: "Write parse_duration(text: str) -> int in parse_duration.py that converts strings such as '2h30m', '1h', '45s' or '1h 5m 10s' into a total number of seconds. Units are h, m and s, each used at most once and in that order, spaces between parts are allowed, and the input may be in any letter case. Raise ValueError for an empty string, a missing unit ('90'), an unknown unit ('5d'), or any other malformed input."
+files: [parse_duration.py]
+check: pytest -q tests/test_parse_duration.py
+timeout_s: 60

@@ -1,0 +1,5 @@
+id: slugify
+prompt: "Write slugify(text: str) -> str in slugify.py that lowercases text and replaces each run of non-alphanumeric ASCII characters (anything other than a-z, 0-9) with a single hyphen, with no leading or trailing hyphen. Input with no letters or digits returns an empty string."
+files: [slugify.py]
+check: pytest -q tests/test_slugify.py
+timeout_s: 60

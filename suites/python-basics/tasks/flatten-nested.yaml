@@ -1,0 +1,5 @@
+id: flatten-nested
+prompt: "Write flatten(nested: list) -> list in flatten.py that returns a flat list of all non-list items from arbitrarily nested lists, preserving left-to-right order. Only list objects are expanded: strings, tuples and dicts are kept as single items. Empty inner lists contribute nothing."
+files: [flatten.py]
+check: pytest -q tests/test_flatten.py
+timeout_s: 60

@@ -1,0 +1,5 @@
+id: date-range-chunks
+prompt: "Write date_chunks(start: date, end: date, size: int) -> list[tuple[date, date]] in date_chunks.py that splits the inclusive range start..end into consecutive inclusive (chunk_start, chunk_end) pairs of at most size days each; the last chunk may be shorter. A single-day range gives one pair. Raise ValueError if start is after end or size is less than 1."
+files: [date_chunks.py]
+check: pytest -q tests/test_date_chunks.py
+timeout_s: 60

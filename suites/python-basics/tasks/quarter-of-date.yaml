@@ -1,0 +1,5 @@
+id: quarter-of-date
+prompt: "Write quarter_of(d: date) -> str in quarter.py that returns the calendar quarter of a date as a string like '2024-Q1' (Q1 is January to March, Q4 is October to December)."
+files: [quarter.py]
+check: pytest -q tests/test_quarter.py
+timeout_s: 60

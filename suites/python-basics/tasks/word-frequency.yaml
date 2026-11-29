@@ -1,0 +1,5 @@
+id: word-frequency
+prompt: "Write word_frequency(text: str) -> list[tuple[str, int]] in word_frequency.py that counts words case-insensitively, where a word is a run of ASCII letters (a-z), and returns (word, count) pairs sorted by count descending, then word ascending. Text with no words gives an empty list."
+files: [word_frequency.py]
+check: pytest -q tests/test_word_frequency.py
+timeout_s: 60

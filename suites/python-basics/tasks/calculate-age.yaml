@@ -1,0 +1,5 @@
+id: calculate-age
+prompt: "Write age_on(birth: date, today: date) -> int in age.py that returns the age in whole years on the date today. The birthday counts only once today reaches it, and someone born on February 29 has their birthday on March 1 in non-leap years (so on February 28 of a non-leap year they have not yet turned a year older). Raise ValueError if birth is after today."
+files: [age.py]
+check: pytest -q tests/test_age.py
+timeout_s: 60

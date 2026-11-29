@@ -1,0 +1,5 @@
+id: next-weekday
+prompt: "Write next_weekday(d: date, weekday: int) -> date in next_weekday.py that returns the first date strictly after d that falls on the given weekday, where 0 is Monday and 6 is Sunday. If d is already that weekday the result is seven days later. Raise ValueError if weekday is not in 0..6."
+files: [next_weekday.py]
+check: pytest -q tests/test_next_weekday.py
+timeout_s: 60

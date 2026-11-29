@@ -1,0 +1,5 @@
+id: is-leap-year
+prompt: "Write is_leap_year(year: int) -> bool in leap_year.py using Gregorian rules (1900 is not a leap year, 2000 is). Raise ValueError if year is less than 1."
+files: [leap_year.py]
+check: pytest -q tests/test_leap_year.py
+timeout_s: 60

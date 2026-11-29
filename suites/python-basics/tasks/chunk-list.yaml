@@ -1,0 +1,5 @@
+id: chunk-list
+prompt: "Write chunk_list(items: list, size: int) -> list[list] in chunk_list.py that splits items into consecutive sublists of length size, where the last sublist may be shorter. An empty list gives an empty list, and size less than 1 raises ValueError. Do not modify the input list."
+files: [chunk_list.py]
+check: pytest -q tests/test_chunk_list.py
+timeout_s: 60

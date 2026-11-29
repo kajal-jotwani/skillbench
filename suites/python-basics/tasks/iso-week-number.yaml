@@ -1,0 +1,5 @@
+id: iso-week-number
+prompt: "Write iso_week(d: date) -> tuple[int, int] in iso_week.py that returns (iso_year, iso_week) for a date using ISO-8601 rules. Note that the ISO year can differ from the calendar year near January 1 (for example 2021-01-01 is in week 53 of 2020)."
+files: [iso_week.py]
+check: pytest -q tests/test_iso_week.py
+timeout_s: 60

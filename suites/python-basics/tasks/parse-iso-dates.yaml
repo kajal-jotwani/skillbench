@@ -1,0 +1,5 @@
+id: parse-iso-dates
+prompt: "Write parse_iso_dates(text: str) -> list[date] in parse_iso_dates.py that returns every YYYY-MM-DD date found in text, in order of appearance. Strings that look like dates but are not real calendar dates (such as 2023-02-30) are skipped, and text with no dates gives an empty list."
+files: [parse_iso_dates.py]
+check: pytest -q tests/test_parse_iso_dates.py
+timeout_s: 60

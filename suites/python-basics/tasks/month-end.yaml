@@ -1,0 +1,5 @@
+id: month-end
+prompt: "Write month_end(year: int, month: int) -> date in month_end.py that returns the last calendar day of the given month, including February 29 in leap years. Raise ValueError if month is not between 1 and 12."
+files: [month_end.py]
+check: pytest -q tests/test_month_end.py
+timeout_s: 60

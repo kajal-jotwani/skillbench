@@ -1,0 +1,5 @@
+id: count-weekend-days
+prompt: "Write count_weekend_days(start: date, end: date) -> int in weekend_days.py that counts the Saturdays and Sundays in the inclusive range start..end. Raise ValueError if start is after end."
+files: [weekend_days.py]
+check: pytest -q tests/test_weekend_days.py
+timeout_s: 60

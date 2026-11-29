@@ -1,0 +1,5 @@
+id: add-business-days
+prompt: "Write add_business_days(start: date, n: int) -> date in business_days.py that returns the date n business days after start, skipping Saturdays and Sundays (no holidays). n == 0 returns start unchanged, even on a weekend; if start is on a weekend and n > 0, counting begins from that weekend, so Saturday plus 1 is Monday. Raise ValueError if n is negative."
+files: [business_days.py]
+check: pytest -q tests/test_business_days.py
+timeout_s: 60

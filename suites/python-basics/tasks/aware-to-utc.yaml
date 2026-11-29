@@ -1,0 +1,5 @@
+id: aware-to-utc
+prompt: "Write to_utc(dt: datetime) -> datetime in to_utc.py that converts a timezone-aware datetime to the same instant in UTC (the result must have tzinfo set to datetime.timezone.utc). A naive datetime (tzinfo is None) must not be guessed at: raise ValueError for it."
+files: [to_utc.py]
+check: pytest -q tests/test_to_utc.py
+timeout_s: 60

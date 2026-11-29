@@ -1,0 +1,5 @@
+id: format-duration
+prompt: "Write format_duration(seconds: int) -> str in format_duration.py that renders a whole number of seconds as hours, minutes and seconds like '1h 1m 1s'. Units with a zero value are omitted ('2h', '1m 5s'), hours keep growing past 24 (no days), 0 returns '0s', and a negative value raises ValueError."
+files: [format_duration.py]
+check: pytest -q tests/test_format_duration.py
+timeout_s: 60
