@@ -70,6 +70,16 @@ class VariantSummary:
         return self.within_budget / self.runs if self.runs else 0.0
 
 
+def _scope(condition: str | None, experiment_id: int | None) -> tuple[str, tuple[int, ...]]:
+    """WHERE clause and params; identities repeat across experiments, so queries scope by id."""
+    clauses = [condition] if condition else []
+    params: tuple[int, ...] = ()
+    if experiment_id is not None:
+        clauses.append("experiment_id = ?")
+        params = (experiment_id,)
+    return ("WHERE " + " AND ".join(clauses)) if clauses else "", params
+
+
 class RunStore:
     def __init__(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -85,20 +95,29 @@ class RunStore:
         cursor = self._conn.execute(f"INSERT INTO runs ({columns}) VALUES ({placeholders})", row)
         return int(cursor.lastrowid or 0)
 
-    def completed_identities(self) -> set[str]:
-        """Identities with a successful (error-free) run; reruns skip these."""
-        rows = self._conn.execute("SELECT identity FROM runs WHERE error IS NULL").fetchall()
+    def completed_identities(self, experiment_id: int | None = None) -> set[str]:
+        """Identities with an error-free run in this experiment; reruns skip these."""
+        where, params = _scope("error IS NULL", experiment_id)
+        rows = self._conn.execute(f"SELECT identity FROM runs {where}", params).fetchall()
         return {row["identity"] for row in rows}
 
-    def summaries(self) -> list[VariantSummary]:
+    def errored_identities(self, experiment_id: int | None = None) -> set[str]:
+        """Identities whose only runs errored; a rerun retries them under the same identity."""
+        where, params = _scope("error IS NOT NULL", experiment_id)
+        rows = self._conn.execute(f"SELECT identity FROM runs {where}", params).fetchall()
+        return {row["identity"] for row in rows} - self.completed_identities(experiment_id)
+
+    def summaries(self, experiment_id: int | None = None) -> list[VariantSummary]:
+        where, params = _scope(None, experiment_id)
         rows = self._conn.execute(
-            """
+            f"""
             SELECT variant, COUNT(*) AS runs, SUM(passed) AS passed,
                    SUM(within_budget) AS within_budget,
                    SUM(error IS NOT NULL) AS errors,
                    AVG(input_tokens + output_tokens) AS mean_total_tokens
-            FROM runs GROUP BY variant ORDER BY variant
-            """
+            FROM runs {where} GROUP BY variant ORDER BY variant
+            """,
+            params,
         ).fetchall()
         return [
             VariantSummary(
@@ -112,11 +131,12 @@ class RunStore:
             for row in rows
         ]
 
-    def counts_by_variant(self, in_experiment_only: bool = True) -> dict[str, int]:
-        """Distinct identities per variant, the local input to the sample ratio check."""
-        where = "WHERE in_experiment = 1" if in_experiment_only else ""
+    def counts_by_variant(self, experiment_id: int | None = None) -> dict[str, int]:
+        """Distinct enrolled identities per variant, the local input to the sample ratio check."""
+        where, params = _scope("in_experiment = 1", experiment_id)
         rows = self._conn.execute(
-            f"SELECT variant, COUNT(DISTINCT identity) AS n FROM runs {where} GROUP BY variant"
+            f"SELECT variant, COUNT(DISTINCT identity) AS n FROM runs {where} GROUP BY variant",
+            params,
         ).fetchall()
         return {row["variant"]: row["n"] for row in rows}
 

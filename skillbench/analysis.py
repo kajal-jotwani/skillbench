@@ -207,6 +207,20 @@ def apply_decision_rule(
     return Verdict(True, STATUS_SHIP, [primary_text, guardrail_text, "guardrail not worse"])
 
 
+def guard_sample_ratio(
+    verdict: Verdict, local_srm: SrmResult, flagsmith_p_value: float | None
+) -> Verdict:
+    """A broken split makes every other number suspect, so it blocks shipping."""
+    problems = []
+    if not local_srm.passed:
+        problems.append(f"local sample ratio mismatch (p={local_srm.p_value:.4f})")
+    if flagsmith_p_value is not None and flagsmith_p_value < SRM_THRESHOLD:
+        problems.append(f"Flagsmith sample ratio mismatch (p={flagsmith_p_value:.4f})")
+    if not problems:
+        return verdict
+    return Verdict(False, STATUS_INCONCLUSIVE, [*verdict.reasons, *problems, "do not act on this"])
+
+
 # --- sample ratio mismatch ----------------------------------------------------------------------
 
 
@@ -310,14 +324,17 @@ def fetch_snapshot(
     fetched_at: str,
 ) -> ResultsSnapshot:
     """Flagsmith's results for the experiment plus the local split check and verdict."""
-    if refresh:
-        request_refresh(client, env_key, experiment.id)
     envelope = client.get_results(env_key, experiment.id)
+    if refresh and request_refresh(client, env_key, experiment.id):
+        # the refresh is queued (202) and computed in the background; read it once as_of moves
+        envelope = wait_for_refresh(client, env_key, experiment.id, envelope.as_of)
     experiment = _with_metric_names(client, env_key, experiment)
     payload = envelope.payload or {}
     readings = metric_readings(payload, experiment, variant)
     primary = _first_inference(readings, ROLE_PRIMARY)
     verdict = apply_decision_rule(primary, _first_inference(readings, ROLE_GUARDRAIL), rule)
+    local_srm = srm_check(store_counts, expected_shares_for(variant))
+    verdict = guard_sample_ratio(verdict, local_srm, payload.get("srm_p_value"))
     return ResultsSnapshot(
         experiment_id=experiment.id,
         experiment_name=experiment.name,
@@ -326,7 +343,7 @@ def fetch_snapshot(
         is_final=envelope.is_final,
         fetched_at=fetched_at,
         flagsmith_srm_p_value=payload.get("srm_p_value"),
-        local_srm=srm_check(store_counts, expected_shares_for(variant)),
+        local_srm=local_srm,
         metrics=readings,
         verdict=verdict,
         exposures=exposures_from(payload),

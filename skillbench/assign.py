@@ -6,6 +6,7 @@ Flag, event and metric keys live here and nowhere else.
 from __future__ import annotations
 
 import logging
+import threading
 from dataclasses import dataclass
 
 from flagsmith import EventProcessorConfig, Flagsmith
@@ -60,10 +61,9 @@ def build_client(
     api_url: str | None = None,
     events_api_url: str | None = None,
 ) -> Flagsmith:
-    # Runs are short-lived: one event per send so nothing is left in the buffer at exit.
-    events = EventProcessorConfig(max_buffer_items=1)
-    if events_api_url:
-        events = EventProcessorConfig(events_api_url=events_api_url, max_buffer_items=1)
+    # Keep the SDK's default buffer: it drops the oldest event once the buffer is over its max,
+    # so a tiny buffer loses events under concurrency. The runner flushes and closes at the end.
+    events = EventProcessorConfig(events_api_url=events_api_url) if events_api_url else None
     return Flagsmith(
         environment_key=environment_key,
         api_url=api_url,
@@ -79,10 +79,13 @@ class Assigner:
     def __init__(self, client: Flagsmith, flag_name: str = FLAG_SKILL_VARIANT) -> None:
         self._client = client
         self._flag_name = flag_name
+        # the SDK shares one requests.Session; identity calls are serialised to stay safe
+        self._lock = threading.Lock()
 
     def assign(self, identity: str, traits: dict[str, str | int]) -> Assignment:
         # get_experiment_flag sends Flagsmith's own $flag_exposure, which results are joined on.
-        flag = self._client.get_experiment_flag(self._flag_name, identity, traits)
+        with self._lock:
+            flag = self._client.get_experiment_flag(self._flag_name, identity, traits)
         experiment = getattr(flag, "experiment", None)
         return Assignment(
             identity=identity,

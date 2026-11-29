@@ -112,7 +112,7 @@ def run(console: Console, config_path: Path, seeds: int | None) -> int:
         concurrency=ctx.cfg.concurrency,
         model=ctx.cfg.model,
         token_budget=ctx.cfg.token_budget,
-        skip_identities=store.completed_identities(),
+        skip_identities=store.completed_identities(experiment.id),
     )
     assigner = ctx.assigner()
     deps = RunDeps(assigner=assigner, agent=ctx.agent(), store=store, skills=load_skills(ctx.cfg))
@@ -124,9 +124,20 @@ def run(console: Console, config_path: Path, seeds: int | None) -> int:
         run_all(plan, deps, progress=lambda rec, done, total: _print_run(console, rec, done, total))
     finally:
         assigner.close()
-    console.print(_local_table(store.summaries()))
+    console.print(_local_table(store.summaries(experiment.id)))
+    _warn_errored(console, store.errored_identities(experiment.id))
     console.print("events sent to Flagsmith; run `skillbench results` after a few minutes")
     return EXIT_OK
+
+
+def _warn_errored(console: Console, errored: set[str]) -> None:
+    if not errored:
+        return
+    # an exposed identity with no outcome counts as a failure in Flagsmith; retry before judging
+    console.print(
+        f"[yellow]{len(errored)} runs errored and were exposed without an outcome; "
+        "rerun `skillbench run` to retry them under the same identities[/yellow]"
+    )
 
 
 def _print_run(console: Console, rec: RunRecord, done: int, total: int) -> None:
@@ -142,7 +153,7 @@ def _print_run(console: Console, rec: RunRecord, done: int, total: int) -> None:
 
 def _fresh_snapshot(ctx: Context, admin: flagsmith_admin.AdminClient, refresh: bool) -> dict:
     experiment = current_experiment(ctx, admin)
-    counts = ctx.store().counts_by_variant()
+    counts = ctx.store().counts_by_variant(experiment.id)
     snapshot = analysis.fetch_snapshot(
         admin,
         ctx.env_key,
@@ -161,7 +172,9 @@ def results(console: Console, config_path: Path, refresh: bool) -> int:
     ctx = load_context(config_path, need_anthropic=False)
     snapshot = _fresh_snapshot(ctx, ctx.admin(), refresh)
     console.print(render_decision_card(snapshot, ctx.cfg.variant))
-    console.print(_local_table(ctx.store().summaries()))
+    store = ctx.store()
+    console.print(_local_table(store.summaries(snapshot["experiment_id"])))
+    _warn_errored(console, store.errored_identities(snapshot["experiment_id"]))
     return EXIT_OK if snapshot["verdict"]["ship"] else EXIT_INCONCLUSIVE
 
 
@@ -174,7 +187,7 @@ def _write_report(ctx: Context, snapshot: dict, approval: ApprovalRecord | None)
         token_budget=ctx.cfg.token_budget,
         hypothesis=ctx.cfg.hypothesis_text(),
         snapshot=snapshot,
-        local=ctx.store().summaries(),
+        local=ctx.store().summaries(snapshot["experiment_id"]),
         approval=approval,
     )
     path = report.report_path(ctx.cfg.skill)

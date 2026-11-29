@@ -92,6 +92,6 @@ def current_experiment(ctx: Context, admin: AdminClient) -> ExperimentInfo:
 def configure_logging(verbose: bool) -> None:
     level = logging.DEBUG if verbose else logging.WARNING
     logging.basicConfig(level=level, format="%(levelname)s %(name)s: %(message)s")
-    # the SDKs are chatty at debug; keep the signal on our own modules
+    # httpx logs full URLs, which carry the environment key in admin paths: keep it quiet
     for noisy in ("httpx", "httpcore", "urllib3", "anthropic"):
-        logging.getLogger(noisy).setLevel(logging.INFO if verbose else logging.WARNING)
+        logging.getLogger(noisy).setLevel(logging.WARNING)

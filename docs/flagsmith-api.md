@@ -84,8 +84,7 @@ identities, or the environment default has no keyed allocation). Winning = chanc
 
 ```python
 from flagsmith import EventProcessorConfig, Flagsmith
-client = Flagsmith(environment_key=KEY, enable_events=True,
-                   event_processor_config=EventProcessorConfig(max_buffer_items=1))
+client = Flagsmith(environment_key=KEY, enable_events=True)  # default buffer; flush + close at exit
 flag = client.get_experiment_flag("skill_variant", identifier, traits)  # sends $flag_exposure
 flag.variant            # "control" | "v2" | None;  flag.experiment.in_experiment, flag.experiment.id
 client.track_event("task_passed", identifier=identifier)

@@ -50,3 +50,22 @@ def test_runs_after_streams_new_rows(tmp_path: Path) -> None:
     store.record(_record("b", "v2", True))
     rows = store.runs_after(first)
     assert [row["identity"] for row in rows] == ["b"]
+
+
+def test_queries_are_scoped_to_the_experiment(tmp_path: Path) -> None:
+    store = RunStore(tmp_path / "runs.sqlite")
+    old = _record("a", "control", True)
+    store.record(RunRecord(**{**old.__dict__, "experiment_id": 1}))
+    store.record(RunRecord(**{**old.__dict__, "identity": "b", "experiment_id": 2}))
+    store.record(RunRecord(**{**old.__dict__, "identity": "c", "experiment_id": 2, "error": "x"}))
+    assert store.completed_identities(2) == {"b"}
+    assert store.errored_identities(2) == {"c"}
+    assert store.counts_by_variant(2) == {"control": 2}
+    assert store.summaries(1)[0].runs == 1
+
+
+def test_errored_identity_that_later_succeeds_is_not_errored(tmp_path: Path) -> None:
+    store = RunStore(tmp_path / "runs.sqlite")
+    store.record(_record("a", "control", False, error="boom"))
+    store.record(_record("a", "control", True))
+    assert store.errored_identities() == set()

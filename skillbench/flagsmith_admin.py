@@ -903,4 +903,6 @@ def rollback(
             "control) before rollback, since its rollout overrides the environment default"
         )
     variants = rollback_variants(feature)
+    if not variants:
+        raise FlagsmithAdminError(f"feature {feature.name} lists no variants; nothing to reset")
     return client.set_environment_default(env_key, feature.id, True, control_value, variants)

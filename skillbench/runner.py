@@ -3,15 +3,12 @@
 from __future__ import annotations
 
 import logging
-import subprocess
+import sqlite3
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-
-import anthropic
-from flagsmith.exceptions import FlagsmithClientError
 
 from skillbench import sandbox
 from skillbench.agents.base import Agent, AgentRequest
@@ -19,6 +16,7 @@ from skillbench.assign import (
     EVENT_SKILL_EXPOSED,
     EVENT_TASK_PASSED,
     EVENT_WITHIN_TOKEN_BUDGET,
+    VARIANT_CONTROL,
     Assigner,
     Assignment,
     identity_for,
@@ -29,14 +27,6 @@ from skillbench.store import RunRecord, RunStore
 from skillbench.suite import Suite, Task
 
 UNASSIGNED_VARIANT = "unassigned"
-# Per-run failures: the run is recorded as an error and the loop continues.
-RUN_ERRORS: tuple[type[Exception], ...] = (
-    anthropic.APIError,
-    OSError,
-    subprocess.SubprocessError,
-    FlagsmithClientError,
-    ValueError,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -132,7 +122,8 @@ def run_one(job: Job, plan: RunPlan, deps: RunDeps) -> RunRecord:
     try:
         assignment = deps.assigner.assign(job.identity, job.traits)
         outcome = _attempt(job, plan, deps, assignment)
-    except RUN_ERRORS as exc:
+    # the per-run boundary: anything unexpected is recorded and logged, never swallowed
+    except Exception as exc:
         logger.exception("run %s failed", job.identity)
         outcome = Outcome(error=f"{type(exc).__name__}: {exc}")
     return RunRecord(
@@ -161,23 +152,34 @@ def run_all(
 ) -> list[RunRecord]:
     pending = jobs(plan)
     records: list[RunRecord] = []
+    pool = ThreadPoolExecutor(max_workers=plan.concurrency)
     try:
-        with ThreadPoolExecutor(max_workers=plan.concurrency) as pool:
-            futures = [pool.submit(run_one, job, plan, deps) for job in pending]
-            for future in as_completed(futures):
-                record = future.result()
-                deps.store.record(record)
-                records.append(record)
-                if deps.on_record:
-                    deps.on_record(record)
-                if progress:
-                    progress(record, len(records), len(pending))
+        futures = [pool.submit(run_one, job, plan, deps) for job in pending]
+        for future in as_completed(futures):
+            record = future.result()
+            records.append(record)
+            _publish(record, deps)
+            if progress:
+                progress(record, len(records), len(pending))
     finally:
-        # events are buffered by the SDK; flush even if a run escaped the per-run handler
+        # Ctrl+C or a store failure must not leave queued jobs spending money unrecorded
+        pool.shutdown(wait=True, cancel_futures=True)
         deps.assigner.flush()
     return records
 
 
+def _publish(record: RunRecord, deps: RunDeps) -> None:
+    try:
+        deps.store.record(record)
+    except sqlite3.Error:
+        logger.exception("could not store run %s", record.identity)
+    if deps.on_record:
+        deps.on_record(record)
+
+
 def load_skills(cfg: SkillBenchConfig) -> dict[str, str]:
-    """Variant key -> SKILL.md text, used as the agent's system prompt."""
-    return {name: cfg.skill_path(name).read_text() for name in (cfg.control, cfg.variant)}
+    """Flagsmith variant key -> SKILL.md text; the engine always calls the control arm 'control'."""
+    return {
+        VARIANT_CONTROL: cfg.skill_path(cfg.control).read_text(),
+        cfg.variant: cfg.skill_path(cfg.variant).read_text(),
+    }

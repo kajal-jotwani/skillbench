@@ -181,3 +181,23 @@ def test_read_snapshot_dict_returns_none_when_missing_or_corrupt(tmp_path: Path)
     bad = tmp_path / "bad.json"
     bad.write_text("{not json")
     assert read_snapshot_dict(bad) is None
+
+
+def test_sample_ratio_mismatch_blocks_shipping() -> None:
+    from skillbench.analysis import SrmResult, Verdict, guard_sample_ratio
+
+    ship = Verdict(True, "ship", ["primary wins"])
+    bad_local = SrmResult(0.0001, False, {"control": 180, "v2": 20}, {"control": 0.5, "v2": 0.5})
+    guarded = guard_sample_ratio(ship, bad_local, None)
+    assert guarded.ship is False
+    assert guarded.status == "inconclusive"
+    assert any("local sample ratio mismatch" in reason for reason in guarded.reasons)
+
+
+def test_flagsmith_srm_below_threshold_blocks_shipping() -> None:
+    from skillbench.analysis import SrmResult, Verdict, guard_sample_ratio
+
+    ship = Verdict(True, "ship", ["primary wins"])
+    ok_local = SrmResult(0.6, True, {"control": 100, "v2": 100}, {"control": 0.5, "v2": 0.5})
+    assert guard_sample_ratio(ship, ok_local, 0.5) is ship
+    assert guard_sample_ratio(ship, ok_local, 0.0005).ship is False
