@@ -112,7 +112,8 @@ def load_secrets(
     ),
 ) -> Secrets:
     """Read secrets from .env (or the process environment); fail naming the missing one."""
-    load_dotenv()
+    # explicit path: dotenv would otherwise walk up from this file and find the repo .env in tests
+    load_dotenv(Path.cwd() / ".env")
     missing = [name for name in required if not os.environ.get(name)]
     if missing:
         raise ConfigError(
