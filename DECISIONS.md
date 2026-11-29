@@ -30,3 +30,9 @@ One line per judgement call: `- <date time> <decision> — <reason>`.
 - 2026-11-29 15:10 IST `init` was approved by the user through the session's question dialog and the word `approve` passed to the prompt on their behalf; the approver recorded is their GitHub handle — the gate stays a typed word for every other use.
 - 2026-11-29 15:15 IST The managed warehouse connection already existed (Flagsmith auto-connects it, status `pending_connection`), so `init` planned no warehouse step — nothing to create.
 - 2026-11-29 15:20 IST `results` exits 0 when the verdict is ship and 3 when inconclusive/keep control — scripts can branch on it without parsing output.
+- 2026-11-29 15:40 IST Reverted `max_buffer_items=1` to the SDK default of 1000 — the SDK drops the oldest event once the buffer is over its max, so a buffer of one lost almost every event under 4 threads (found by the pre-run review); `run` flushes and closes the client at the end instead.
+- 2026-11-29 15:40 IST The per-run boundary in `runner.run_one` catches `Exception` (logged with the traceback and recorded as an error row) — an unlisted exception type must not abort a paid 200-run loop; nothing is swallowed.
+- 2026-11-29 15:40 IST SQLite queries take an `experiment_id` — identities repeat across experiments, so an old smoke run would otherwise make `run` skip identities and skew the local SRM check.
+- 2026-11-29 15:40 IST `results` waits for Flagsmith's queued refresh (`as_of` moves) before reading — the refresh endpoint returns 202 and computes in the background.
+- 2026-11-29 15:40 IST A sample ratio mismatch (local check or Flagsmith's p-value under 0.001) forces the verdict to inconclusive — a broken split makes every other number suspect.
+- 2026-11-29 15:40 IST `run` and `results` warn about identities that errored without a later success — an exposed identity with no outcome counts as a failure in Flagsmith, so retry them before deciding.
