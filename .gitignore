@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.skillbench/
+*.sqlite
+*.sqlite-journal
+dist/
+build/
+*.egg-info/

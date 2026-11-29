@@ -1,0 +1,23 @@
+# SkillBench experiment definition. Everything here is fixed before the run.
+skill: date-utils
+skills_dir: skills
+control: control
+variant: v2
+
+suite: python-basics
+suites_dir: suites
+seeds: 10            # runs per task per experiment; 20 tasks x 10 seeds = 200 runs, ~100 per variant
+concurrency: 4
+model: claude-haiku-5-5
+token_budget: 3000   # input + output tokens; within_token_budget fires below this
+
+decision:
+  min_chance_to_win: 0.95        # primary metric: Flagsmith chance to win for v2
+  guardrail_min_chance_to_win: 0.05   # guardrail is "not worse" unless Flagsmith calls it losing
+
+flagsmith:
+  api_url: https://api.flagsmith.com/api/v1/
+  edge_api_url: https://edge.api.flagsmith.com/api/v1/
+  events_api_url: https://events.api.flagsmith.com/
+
+state_dir: .skillbench
