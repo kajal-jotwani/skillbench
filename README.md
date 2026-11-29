@@ -7,7 +7,9 @@ Teams change agent skills (`SKILL.md` system prompts) on gut feel. Nobody can pr
 ## Demo
 
 - Video: _link to follow_
-- Screenshot: _to follow_
+- Dashboard after the real run (local counts on top, Flagsmith's numbers in the middle, live feed below):
+
+![SkillBench dashboard](docs/dashboard.png)
 
 ## 60-second quick start
 
@@ -55,7 +57,16 @@ flagsmith evaluate skill_variant --identity run-python-basics-parse-iso-dates-0
 - Hypothesis: the shorter `v2` skill with one worked example raises the task pass rate over `control` without lowering the share of runs within the token budget.
 - Setup: skill `date-utils`, suite `python-basics` (20 tasks, pytest checkers), model `claude-haiku-5-5`, token budget 3000, 10 seeds, concurrency 4, about 100 runs per variant.
 - Decision rule (fixed in `skillbench.yaml`): ship `v2` only if Flagsmith's chance to win on `task_pass_rate` is at least 95 % and `token_efficiency` is not losing. Otherwise: inconclusive, keep control.
-- Results and decision: see `EXPERIMENT_REPORT-date-utils.md` (_to be written after the real run_).
+- Run: 200 runs on 29 Nov 2026, 0 errors; Flagsmith enrolled 94 identities in control and 106 in v2 (sample ratio check passed, p = 0.40).
+
+| Metric (Flagsmith) | Role | control | v2 | Lift | 95 % credible interval | Chance to win |
+|---|---|---|---|---|---|---|
+| task_pass_rate | primary | 100.0 % (n=94) | 100.0 % (n=106) | 0.0 % | [+0.0 %, +0.0 %] | 50.0 % |
+| token_efficiency | guardrail | 97.9 % (n=94) | 100.0 % (n=106) | +2.2 % | [-0.9 %, +5.2 %] | 91.8 % |
+
+- Decision: **inconclusive, keep control**. Both skills pass every task with Haiku, so the primary metric is a tie and the gate refused to ship. `promote` ended the experiment serving control only after a typed approve.
+- What we learned anyway: v2 used 888 tokens per run on average against 1460 for control (local log, 39 % less) and never left the budget. The suite is too easy to separate the skills on correctness; the next experiment should use harder tasks or make cost the primary metric.
+- Full numbers: `EXPERIMENT_REPORT-date-utils.md`; raw run log and Flagsmith snapshot in `docs/experiment/`.
 
 ## Use it on your own skills
 

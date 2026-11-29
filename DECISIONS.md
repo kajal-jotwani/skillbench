@@ -36,3 +36,7 @@ One line per judgement call: `- <date time> <decision> — <reason>`.
 - 2026-11-29 15:40 IST `results` waits for Flagsmith's queued refresh (`as_of` moves) before reading — the refresh endpoint returns 202 and computes in the background.
 - 2026-11-29 15:40 IST A sample ratio mismatch (local check or Flagsmith's p-value under 0.001) forces the verdict to inconclusive — a broken split makes every other number suspect.
 - 2026-11-29 15:40 IST `run` and `results` warn about identities that errored without a later success — an exposed identity with no outcome counts as a failure in Flagsmith, so retry them before deciding.
+- 2026-11-29 17:20 IST The real run happened on the author's laptop, not in the cloud container — cloud environment variables never reached a session, and an Anthropic key cannot be a proxy-injected secret; the code path is identical.
+- 2026-11-29 17:35 IST Result is "inconclusive, keep control" and the report says so — both arms passed 100 % of tasks, so Flagsmith reports a 50 % chance to win; we do not change the decision rule after the fact or swap the primary metric to cost, which v2 would have won.
+- 2026-11-29 17:40 IST The experiment stays running until the demo video is recorded, then `promote --keep-control` completes it — completing freezes Flagsmith's results page.
+- 2026-11-29 17:40 IST `docs/experiment/runs.csv` is committed instead of the SQLite file — the brief forbids committing SQLite; a CSV lets anyone rebuild the local tables.
